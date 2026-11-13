@@ -1,0 +1,22 @@
+TALENTIQ BLUE EDITION — WINDOWS START GUIDE
+
+1. Extract TalentIQ_Professional_Blue_White.zip to Downloads or Desktop.
+2. In VS Code choose File > Open Folder, and open the extracted folder that contains run.py and requirements.txt.
+   There is NO additional inner TalentIQ folder in this ZIP.
+3. Terminal > New Terminal. Run one at a time:
+
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run.py
+
+4. Open http://127.0.0.1:5000
+5. Click Appearance (top right) to choose black/blue or white/blue.
+6. Open CV Improvement Studio to upload one resume and paste a target job description.
+7. See detected skills, missing job keywords, CV headings and truthful bullet-point suggestions.
+8. For recruiter workflow, create Job Studio profile > Resume Upload > Candidates > Review profile.
+
+ERROR requirements.txt not found: you are in the wrong folder. In terminal type `dir` and ensure both run.py and requirements.txt are listed.
+
+Tests: .\.venv\Scripts\python.exe -m pytest -q
+
+This is a local research prototype, not a production-ready hiring platform. CV feedback is rule-based and cannot verify applicants' actual abilities. See BLUE_EDITION_GUIDE.md.

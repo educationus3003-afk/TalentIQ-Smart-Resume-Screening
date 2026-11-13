@@ -1,0 +1,3 @@
+Data Analyst — Muscat, Oman
+Required skills: Python, SQL, pandas, Excel, Power BI, data analysis, statistics.
+Analyze data, prepare dashboards and communicate actionable findings to stakeholders.

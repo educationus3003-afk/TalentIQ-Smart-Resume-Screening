@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.db
+*.sqlite
+.env
+instance/
+ml/*.joblib
+*.zip
+.DS_Store
+# Avoid publishing raw resume records and training data.
+data/raw/*
+!data/raw/.gitkeep

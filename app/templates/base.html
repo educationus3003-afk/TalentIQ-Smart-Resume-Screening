@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#091322">
+  <meta name="description" content="TalentIQ, a transparent resume screening research prototype.">
+  <title>{{ title }} · TalentIQ</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static',filename='brandmark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/blue-edition.css') }}">
+  <script src="{{ url_for('static',filename='js/icons.js') }}" defer></script>
+  <script src="{{ url_for('static',filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static',filename='js/theme.js') }}" defer></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('site.dashboard') }}">
+        <span class="brandmark"><i data-lucide="brain-circuit"></i></span>
+        <span class="brandwords"><strong>talent<span>iQ</span></strong><small>INTELLIGENT RECRUITMENT</small></span>
+      </a>
+      <div class="workspace-block"><span class="tiny-label">WORKSPACE</span><div class="workspace-box"><span class="workspace-avatar">T</span><span><strong>Talent workspace</strong><small>Local prototype</small></span><i data-lucide="chevrons-up-down"></i></div></div>
+      <nav class="nav" aria-label="Main navigation">
+        <span class="tiny-label nav-section">WORKSPACE</span>
+        <a class="nav-link {{ 'active' if page=='dashboard' }}" href="{{ url_for('site.dashboard') }}"><i data-lucide="layout-dashboard"></i><span>Overview</span></a>
+        <a class="nav-link {{ 'active' if page=='jobs' }}" href="{{ url_for('site.jobs') }}"><i data-lucide="briefcase-business"></i><span>Job Studio</span></a>
+        <a class="nav-link {{ 'active' if page=='upload' }}" href="{{ url_for('site.upload') }}"><i data-lucide="cloud-upload"></i><span>Resume Upload</span></a>
+        <a class="nav-link {{ 'active' if page=='candidates' }}" href="{{ url_for('site.candidates') }}"><i data-lucide="users-round"></i><span>Candidates</span>{% if current_screen %}<span class="nav-count">{{ current_screen.candidates|length }}</span>{% endif %}</a>
+        <a class="nav-link {{ 'active' if page=='compare' }}" href="{{ url_for('site.compare') }}"><i data-lucide="columns-3"></i><span>Compare</span></a>
+        <a class="nav-link {{ 'active' if page=='cv_studio' }}" href="{{ url_for('site.cv_studio') }}"><i data-lucide="file-pen-line"></i><span>CV Improvement Studio</span><span class="new-pill">NEW</span></a>
+        <span class="tiny-label nav-section secondary-section">INSIGHTS</span>
+        <a class="nav-link {{ 'active' if page=='lab' }}" href="{{ url_for('site.lab') }}"><i data-lucide="flask-conical"></i><span>ML Laboratory</span></a>
+        <a class="nav-link {{ 'active' if page=='fairness' }}" href="{{ url_for('site.fairness') }}"><i data-lucide="shield-check"></i><span>Fairness & Privacy</span></a>
+        <a class="nav-link {{ 'active' if page=='reports' }}" href="{{ url_for('site.reports') }}"><i data-lucide="file-chart-column"></i><span>Reports</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="local-status"><span class="status-dot"></span><div><strong>Prototype environment</strong><small>Temporary screening · Private prototype</small></div></div>
+        <a class="nav-link settings-link {{ 'active' if page=='settings' }}" href="{{ url_for('site.settings') }}"><i data-lucide="settings-2"></i><span>Settings</span></a>
+      </div>
+    </aside>
+    <div class="mobile-scrim" id="mobileScrim"></div>
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-start">
+          <button type="button" class="icon-button mobile-menu" id="menuToggle" aria-label="Toggle navigation"><i data-lucide="menu"></i></button>
+          <span class="breadcrumb-label">Workspace</span><i class="crumb-chevron" data-lucide="chevron-right"></i><span class="breadcrumb-active">{{ title }}</span>
+        </div>
+        <div class="topbar-end"><button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to light theme" title="Switch black/blue and white/blue themes"><i data-lucide="sun-moon"></i><span>Appearance</span></button><span class="top-tag"><span class="status-dot"></span> APP ONLINE</span><span class="top-divider"></span><a class="top-avatar" title="Workspace settings" href="{{ url_for('site.settings') }}">TI</a></div>
+      </header>
+      <main class="page-wrap">
+        {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+          <div class="flashes" role="status">{% for category, message in messages %}<div class="flash {{ category }}"><i data-lucide="{{ 'check-circle-2' if category=='success' else 'alert-circle' }}"></i><span>{{ message }}</span><button class="flash-close" type="button" aria-label="Dismiss">×</button></div>{% endfor %}</div>
+        {% endif %}{% endwith %}
+        {% block content %}{% endblock %}
+        <footer class="page-footer"><span>© TalentIQ · Research prototype</span><span>Decision support only <span class="footer-dot">·</span> Built with purpose, reviewed by people</span></footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
