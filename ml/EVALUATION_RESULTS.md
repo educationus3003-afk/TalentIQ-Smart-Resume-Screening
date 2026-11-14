@@ -15,3 +15,7 @@ Random Forest holdout **macro F1: 71.20%**.
 These results were measured on occupational category labels, **not CV-job suitability or hiring quality**. The original report's 85% target was not reached by the baseline.
 
 Files: `metrics.json`, `classification_report.json`, `confusion_matrix.json`. Full experiment re-run: see README command. Retain test logs and record local timings as Chapter 5 evidence.
+
+## v3 evaluation note
+
+An optional offline fairness-evaluation CLI (`fairness_audit.py`) and repeatable local latency benchmark are included. The account feature does not change the trained occupational-category baseline. Do **not** infer hiring suitability accuracy from this figure. A broader exploratory classifier tuning job exceeded its execution window; no new candidate model has been validated or substituted for the published Random Forest benchmark.

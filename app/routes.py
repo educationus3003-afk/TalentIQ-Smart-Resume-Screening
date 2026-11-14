@@ -1,24 +1,53 @@
-"""Server-rendered browser routes. This local prototype is not an exposed multi-user service."""
+"""Server-rendered recruiter routes with per-account job and screening isolation."""
 import csv
 import io
 import hashlib
 import secrets
+import re
 from datetime import datetime
 from pathlib import Path
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, session, url_for, jsonify, current_app
-from .models import Job, db
+from .models import Job, JobOwner, UserAccount, db
 from .services.screening import ResumeProcessingError, parse_resume, screen_resumes, job_skill_groups, anonymize
 from .services.store import get_session, put_session, delete_session, session_ttl_minutes
+from werkzeug.security import generate_password_hash, check_password_hash
 
 site = Blueprint('site', __name__)
 
 
+def current_account_id():
+    """Signed session account, or local development account when auth is disabled."""
+    config = current_app.extensions['talentiq_login']
+    return session.get('auth_account_id') if config['enabled'] else config['default_owner_id']
+
+
+def current_account():
+    uid = current_account_id()
+    return db.session.get(UserAccount, uid) if isinstance(uid, int) else None
+
+
 def active():
-    return get_session(session.get('screen_id')) if session.get('screen_id') else None
+    """A screening token alone is insufficient: ownership must match the account."""
+    uid = current_account_id()
+    if not isinstance(uid, int) or not session.get('screen_id'):
+        return None
+    return get_session(session['screen_id'], owner_id=uid)
 
 
 def all_jobs():
-    return Job.query.order_by(Job.created_at.desc()).all()
+    uid = current_account_id()
+    if not isinstance(uid, int):
+        return []
+    return (Job.query.join(JobOwner, JobOwner.job_id == Job.id)
+            .filter(JobOwner.owner_id == uid).order_by(Job.created_at.desc()).all())
+
+
+def owned_job(job_id):
+    uid = current_account_id()
+    if not isinstance(uid, int) or not isinstance(job_id, int):
+        return None
+    return (Job.query.join(JobOwner, JobOwner.job_id == Job.id)
+            .filter(JobOwner.owner_id == uid, Job.id == job_id).first())
 
 
 MAX_CANDIDATES_PER_SCREENING = 15
@@ -71,10 +100,11 @@ def run_screen(job, entries, demo=False, start_new=False):
         for candidate in results:
             if candidate['label'] in existing_ids:
                 candidate['id'] = existing_ids[candidate['label']]
-    new_token = put_session(job.id, job.title, results, demo=demo, sources=sources)
+    new_token = put_session(job.id, job.title, results, demo=demo, sources=sources,
+                            owner_id=current_account_id())
     session['screen_id'] = new_token
     if old_token:
-        delete_session(old_token)
+        delete_session(old_token, owner_id=current_account_id())
     return results, added, duplicates, can_append
 
 
@@ -88,12 +118,14 @@ def safe_next_path(target):
 
 @site.route('/login', methods=['GET', 'POST'])
 def login():
-    """Branded sign-in for a single-credential, synthetic-data demonstration."""
+    """Single-admin compatibility plus email login for self-registered recruiters."""
     access = current_app.extensions['talentiq_login']
     if not access['enabled']:
         return redirect(url_for('site.dashboard'))
-    if secrets.compare_digest(session.get('demo_auth_tag', ''), access['auth_tag']):
-        return redirect(url_for('site.dashboard'))
+    signed_in = current_account()
+    if signed_in and session.get('auth_version') == signed_in.session_version:
+        if not signed_in.is_demo_admin or secrets.compare_digest(session.get('demo_auth_tag', ''), access['auth_tag']):
+            return redirect(url_for('site.dashboard'))
     next_url = safe_next_path(request.values.get('next', ''))
     error = None
     status = 200
@@ -102,13 +134,26 @@ def login():
         if access['blocked'](ip):
             error, status = 'Too many attempts. Try again in a few minutes.', 429
         else:
-            valid_user = secrets.compare_digest(request.form.get('username', ''), access['username'])
-            valid_pass = secrets.compare_digest(request.form.get('password', ''), access['password'])
-            if valid_user and valid_pass:
+            identifier = request.form.get('username', '').strip()[:254]
+            supplied_password = request.form.get('password', '')
+            valid_demo = (secrets.compare_digest(identifier, access['username'])
+                          and secrets.compare_digest(supplied_password, access['password']))
+            user = None
+            if valid_demo:
+                user = db.session.get(UserAccount, access['default_owner_id'])
+            elif identifier and '@' in identifier:
+                candidate = UserAccount.query.filter_by(email=identifier.lower()).first()
+                if candidate and not candidate.is_demo_admin and candidate.is_active:
+                    if check_password_hash(candidate.password_hash, supplied_password):
+                        user = candidate
+            if user and user.is_active:
                 access['clear_failed'](ip)
-                session.clear()  # rotate the session state when the user authenticates
+                session.clear()
                 session.permanent = True
-                session['demo_auth_tag'] = access['auth_tag']
+                session['auth_account_id'] = user.id
+                session['auth_version'] = user.session_version
+                if user.is_demo_admin:
+                    session['demo_auth_tag'] = access['auth_tag']
                 session['csrf'] = secrets.token_urlsafe(32)
                 return redirect(next_url, code=303)
             access['record_failed'](ip)
@@ -117,12 +162,99 @@ def login():
                            next_url=next_url), status
 
 
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+@site.route('/register', methods=['GET', 'POST'])
+def register():
+    """Opt-in demo account creation; no claim of email ownership verification."""
+    access = current_app.extensions['talentiq_login']
+    if not access['signup_enabled']:
+        abort(404)
+    signed_in = current_account()
+    if signed_in and session.get('auth_version') == signed_in.session_version:
+        if not signed_in.is_demo_admin or secrets.compare_digest(session.get('demo_auth_tag', ''), access['auth_tag']):
+            return redirect(url_for('site.dashboard'))
+    error = None
+    status = 200
+    form = {'display_name': '', 'email': ''}
+    if request.method == 'POST':
+        form['display_name'] = request.form.get('display_name', '').strip()[:100]
+        form['email'] = request.form.get('email', '').strip().lower()[:254]
+        password = request.form.get('password', '')
+        confirmation = request.form.get('confirm_password', '')
+        signup_ip = request.remote_addr or 'unknown'
+        limited = access['signup_limited'](signup_ip)
+        if not limited:
+            access['record_signup'](signup_ip)
+        if limited:
+            error, status = 'Too many registration attempts. Try again later.', 429
+        elif not (2 <= len(form['display_name']) <= 100):
+            error, status = 'Your display name must be at least 2 characters.', 400
+        elif not EMAIL_PATTERN.fullmatch(form['email']):
+            error, status = 'Enter a valid email address.', 400
+        elif len(password) < 12 or len(password) > 128:
+            error, status = 'Choose a password between 12 and 128 characters.', 400
+        elif password != confirmation:
+            error, status = 'The passwords do not match.', 400
+        elif access['signup_invite'] and not secrets.compare_digest(
+                request.form.get('invite_code', ''), access['signup_invite']):
+            error, status = 'The registration invitation code is incorrect.', 403
+        elif form['email'] == access['username'].strip().lower() or UserAccount.query.filter_by(email=form['email']).first():
+            error, status = 'This email already has an account. Please sign in.', 409
+        else:
+            # An email is a login identifier here; SMTP verification is not configured.
+            account = UserAccount(email=form['email'], display_name=form['display_name'],
+                password_hash=generate_password_hash(password, method='scrypt'),
+                session_version=secrets.token_hex(24), is_demo_admin=False)
+            try:
+                db.session.add(account)
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                error, status = 'Account creation failed. Please try a different email.', 409
+            else:
+                session.clear()
+                session.permanent = True
+                session['auth_account_id'] = account.id
+                session['auth_version'] = account.session_version
+                session['csrf'] = secrets.token_urlsafe(32)
+                flash('Your private recruiter workspace is ready. Use synthetic resumes for this demonstration.', 'success')
+                return redirect(url_for('site.dashboard'), code=303)
+    return render_template('register.html', title='Create Recruiter Account', error=error,
+                           invite_required=bool(access['signup_invite']), form=form), status
+
+
 @site.post('/logout')
 def logout():
+    if session.get('screen_id'):
+        delete_session(session['screen_id'], owner_id=current_account_id())
     session.clear()
     if current_app.extensions['talentiq_login']['enabled']:
         return redirect(url_for('site.login'), code=303)
     return redirect(url_for('site.dashboard'), code=303)
+
+
+@site.post('/change-password')
+def change_password():
+    """Invalidate other sessions when a registered user changes their password."""
+    user = current_account()
+    if not user or user.is_demo_admin:
+        abort(403)
+    old = request.form.get('current_password', '')
+    fresh = request.form.get('new_password', '')
+    confirm = request.form.get('confirm_password', '')
+    if not check_password_hash(user.password_hash, old):
+        flash('The current password is incorrect.', 'error')
+    elif len(fresh) < 12 or len(fresh) > 128 or fresh != confirm:
+        flash('New passwords must match and contain 12 to 128 characters.', 'error')
+    else:
+        user.password_hash = generate_password_hash(fresh, method='scrypt')
+        user.session_version = secrets.token_hex(24)
+        db.session.commit()
+        session['auth_version'] = user.session_version
+        flash('Your password was updated; other signed-in sessions are now invalid.', 'success')
+    return redirect(url_for('site.settings'), code=303)
 
 
 @site.get('/')
@@ -148,6 +280,8 @@ def jobs():
                       employment_type=request.form.get('employment_type', 'Full time')[:60],
                       description=description[:15000])
             db.session.add(job)
+            db.session.flush()
+            db.session.add(JobOwner(job_id=job.id, owner_id=current_account_id()))
             db.session.commit()
             flash('Job profile created. You can now screen resumes against it.', 'success')
             return redirect(url_for('site.upload', job_id=job.id))
@@ -159,7 +293,7 @@ def upload():
     jobs = all_jobs()
     selected = request.args.get('job_id', type=int)
     if request.method == 'POST':
-        job = db.session.get(Job, request.form.get('job_id', type=int))
+        job = owned_job(request.form.get('job_id', type=int))
         if not job:
             flash('Please choose an existing job profile first.', 'error')
             return redirect(url_for('site.upload'))
@@ -317,7 +451,7 @@ def settings():
 @site.post('/clear-session')
 def clear_session():
     if session.get('screen_id'):
-        delete_session(session.pop('screen_id'))
+        delete_session(session.pop('screen_id'), owner_id=current_account_id())
     flash('Temporary screening session cleared from server memory.', 'success')
     return redirect(url_for('site.settings'))
 
@@ -338,11 +472,14 @@ DEMO_RESUMES = [
 
 @site.post('/demo')
 def demo():
-    job = Job.query.filter_by(title='Data Analyst · Demo role').first()
+    job = (Job.query.join(JobOwner, JobOwner.job_id == Job.id)
+           .filter(JobOwner.owner_id == current_account_id(), Job.title == 'Data Analyst · Demo role').first())
     if not job:
         job = Job(title='Data Analyst · Demo role', department='Data & Insights', location='Muscat, Oman',
                   employment_type='Full time', description=DEMO_DESCRIPTION)
         db.session.add(job)
+        db.session.flush()
+        db.session.add(JobOwner(job_id=job.id, owner_id=current_account_id()))
         db.session.commit()
     run_screen(job, DEMO_RESUMES, demo=True, start_new=True)
     flash('Demo workspace loaded with five synthetic candidates. All values are computed from sample text.', 'success')

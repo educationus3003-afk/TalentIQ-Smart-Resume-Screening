@@ -87,7 +87,7 @@ Run unit and API tests:
 
 ## Safety and limitations
 
-- **No individual production-grade authentication**; use the hosted service only as a password-protected academic demonstration with synthetic candidates. Do not use it for actual hiring decisions.
+- **Account-separated recruiter registration is available in the v3 candidate release, but it is not production-grade identity verification.** Use only synthetic candidates in the hosted academic demonstration. Do not use it for actual hiring decisions.
 - **No guarantee of full anonymization.** Names and other identifiers may remain in free text. Only a constrained masking prototype is implemented, so inspect the results manually.
 - Resumes are not written to disk by the app. The service retains only partially masked excerpts and screening results in **server process memory** for up to 2 hours, then expires them on later requests. Job profiles are saved; exports persist once downloaded by the user. Filenames shown in candidate output are anonymous aliases.
 - If several Python processes are running, memory sessions are not shared. Use single-process dev mode only. In production, redesign state handling with privacy controls and proper authentication.
@@ -139,4 +139,16 @@ See `docs/CHAPTER_4_SCREENSHOT_PLAN.md`, `docs/DEPLOYMENT_RAILWAY.md`, and `docs
 
 ## Professional login update (November 2026)
 
-The protected Railway demo now has a branded `/login` screen and Sign out action. Unlike the browser's former HTTP Basic Auth popup, the first-party page can be styled to match TalentIQ. It uses existing `SECURE_DEMO`, `SECRET_KEY`, `DEMO_USERNAME`, `DEMO_PASSWORD` variables. See `docs/PROFESSIONAL_LOGIN_DEPLOYMENT.md`. Authentication is still one shared credential for a synthetic-data demonstration, not multi-user production hiring.
+The protected Railway demo now has a branded `/login` screen and Sign out action. Unlike the browser's former HTTP Basic Auth popup, the first-party page can be styled to match TalentIQ. It uses existing `SECURE_DEMO`, `SECRET_KEY`, `DEMO_USERNAME`, `DEMO_PASSWORD` variables. See `docs/PROFESSIONAL_LOGIN_DEPLOYMENT.md`. That was the v2 shared-account design; the later v3 release candidate adds opt-in registered accounts and per-user ownership. See the v3 rollout guide before deploying.
+
+---
+
+## v3 recruiter-account release candidate (NOT YET LIVE)
+
+New source revision adds opt-in `/register` and separately owned recruiter jobs and temporary screening sessions. `app/models.py` adds `user_accounts` and `job_owners` without changing the existing MySQL `jobs` schema. The current administrator retains `DEMO_USERNAME` / `DEMO_PASSWORD` login. Registered accounts use password hashes and may change passwords. **Do not merge v3 into the deployed Railway `main` branch without backing up the MySQL service and passing the NEW two-account integration tests.**
+
+To enable registration on a tested staging service, set `ALLOW_SIGNUP=1`. For an invited-classroom demo, also set `SIGNUP_INVITE_CODE` (a long random secret). Signup is **off by default**, and **email ownership verification is not implemented**. An invited recruiter uses their email and chosen password; the administrator continues using the existing credentials. See `docs/V3_REGISTRATION_AND_RAILWAY_ROLLOUT.md`.
+
+Job records are persistent; resume screening remains in process memory for no more than two hours and is deleted on logout. This is an academic test tool, not a live multi-tenant hiring ATS. The original occupational-category baseline remains 76.66% held-out accuracy; there is no verified 85% result, group fairness outcome or Railway processing-speed evidence. See `docs/ACADEMIC_REQUIREMENTS_AND_GAPS.md`, `ml/fairness_audit.py`, `scripts/benchmark_local.py`, `docs/CLIENT_V3_ACCEPTANCE.md`.
+
+The 20-test result from November 14 belongs to the **previous v2** release. The v3 Flask integration suite must be run on the Windows laptop or another environment with Flask installed before the release is approved.

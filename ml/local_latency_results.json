@@ -1,0 +1,13 @@
+{
+  "date_utc": "2026-11-14T10:12:47.373371+00:00",
+  "scope": "Local synthetic DOCX extraction + TF-IDF relevance (not Railway end-to-end HTTP)",
+  "python": "3.13.5",
+  "system": "Linux",
+  "architecture": "x86_64",
+  "resume_count_per_batch": 3,
+  "repeat_batches": 30,
+  "median_batch_ms": 17.34,
+  "p95_batch_ms": 62.16,
+  "median_per_resume_ms_amortized": 5.78,
+  "notes": "This benchmark does not validate the proposed <5 seconds/real CV target on Railway. Test there separately."
+}

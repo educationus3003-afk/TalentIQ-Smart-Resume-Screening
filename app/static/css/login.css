@@ -30,3 +30,9 @@ h2{font-size:clamp(34px,3vw,48px);color:#152940;letter-spacing:-1.8px;line-heigh
 @media(max-width:800px){.login-shell{grid-template-columns:1fr}.login-intro{display:none}.login-panel{min-height:100vh;padding:24px}.mobile-brand{display:flex;align-items:center;gap:10px;margin:0 0 50px}.mobile-brand .brand-symbol{width:39px;height:39px;border-radius:11px}.mobile-brand .brand-symbol svg{width:23px;height:23px}.mobile-brand strong{color:#142d49;font-weight:800;font-size:25px;letter-spacing:-1.6px}.panel-inner{margin:auto}.login-footer{justify-content:center}}
 @media(max-width:500px){.login-panel{padding:25px 20px}.login-subtitle{margin-bottom:30px}.mobile-brand{margin-bottom:40px}.login-footer span:last-child{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Recruiter registration shares the branded login language. */
+.login-alt-action{color:#697f98;text-align:center;font-size:13px;margin:20px 0 0;line-height:1.6}
+.login-alt-action a{color:#1769ad;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.login-alt-action a:hover{color:#0d487e}
+.login-form .input-wrap{margin-bottom:21px}

@@ -60,3 +60,7 @@ Summarize how the design leads to the implementation and testing covered in Chap
 3. Take screenshots in sequence above and save named files.
 4. Create diagrams using the **actual code**, not assumptions.
 5. In the report put `Figure 4.X: ...` centered **below** each figure per MEC guide, and refer to each in prose.
+
+
+## V3 note (only after testing)
+After enabling and verifying opt-in registration, add the branded registration screenshot, new `user_accounts`/`job_owners` ER relationships, registered-login sequence, and access-denied cross-user case. See `REPORT_V3_ADDENDUM.md`. Until v3 is deployed, use actual v2 screenshots instead of depicting untested screens as live.
