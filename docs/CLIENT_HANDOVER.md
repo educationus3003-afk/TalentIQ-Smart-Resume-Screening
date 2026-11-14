@@ -87,3 +87,7 @@ git push origin main
 - Exposed DB password securely rotated.
 - Post-deployment smoke test and screenshots filed with Chapter 5.
 - Any remaining fairness, latency, multilingual and job-relevance evaluation documented as limitations, not achieved requirements.
+
+## New v3 release note - pending staging
+
+The earlier sections describe the prior deployed release. The optional self-registration and owner-isolated job update is now a **separate v3 release candidate**. It is not automatically live; first run the new tests, back up MySQL, stage the schema additions, then merge to the connected production branch after client approval. Refer to `V3_REGISTRATION_AND_RAILWAY_ROLLOUT.md` and `CLIENT_V3_ACCEPTANCE.md`. The existing live v2 deployment should remain accessible until that process is complete.

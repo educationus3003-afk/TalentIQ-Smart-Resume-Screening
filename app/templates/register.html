@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#091321">
+  <title>Create recruiter account · TalentIQ</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static',filename='brandmark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/login.css') }}">
+  <script src="{{ url_for('static',filename='js/icons.js') }}" defer></script>
+  <script src="{{ url_for('static',filename='js/login.js') }}" defer></script>
+</head>
+<body>
+<div class="login-shell">
+  <section class="login-intro" aria-labelledby="intro-title"><div class="intro-layer">
+    <a class="login-brand" href="{{ url_for('site.login') }}"><span class="brand-symbol"><i data-lucide="brain-circuit"></i></span><span class="brand-copy"><strong>talent<span>iQ</span></strong><small>INTELLIGENT RECRUITMENT</small></span></a>
+    <div class="intro-copy">
+      <span class="eyebrow"><span class="live-indicator"></span> YOUR OWN RECRUITMENT WORKSPACE</span>
+      <h1>Screen resumes with <em>clarity and control.</em></h1>
+      <p>Sign up for a private workspace, create job descriptions, compare CV evidence, and keep the final hiring decision human-led.</p>
+      <div class="flow-preview"><div><i data-lucide="user-round-plus"></i><span>Personal account</span></div><span class="flow-arrow"><i data-lucide="arrow-right"></i></span><div><i data-lucide="briefcase-business"></i><span>My jobs</span></div><span class="flow-arrow"><i data-lucide="arrow-right"></i></span><div><i data-lucide="shield-check"></i><span>Private screening</span></div></div>
+    </div><div class="intro-foot"><span class="status-dot"></span> TalentIQ Academic Demonstration <span class="foot-divider">/</span> Synthetic data only</div>
+  </div></section>
+  <main class="login-panel"><div class="panel-inner">
+    <div class="mobile-brand"><span class="brand-symbol"><i data-lucide="brain-circuit"></i></span><strong>talent<span>iQ</span></strong></div>
+    <span class="secure-tag"><i data-lucide="user-round-plus"></i> RECRUITER REGISTRATION</span>
+    <h2>Create your account<span class="blue-dot">.</span></h2>
+    <p class="login-subtitle">Your jobs and active screening results are isolated from other recruiter accounts.</p>
+    {% if error %}<div class="login-error" role="alert"><i data-lucide="alert-circle"></i><span>{{ error }}</span></div>{% endif %}
+    <form class="login-form" action="{{ url_for('site.register') }}" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="display_name">Your name</label><div class="input-wrap"><i data-lucide="user-round"></i><input id="display_name" name="display_name" type="text" placeholder="e.g. Alex Taylor" minlength="2" maxlength="100" required autocomplete="name" value="{{ form.display_name }}"></div>
+      <label for="email">Work email</label><div class="input-wrap"><i data-lucide="mail"></i><input id="email" name="email" type="email" placeholder="name@example.com" maxlength="254" required autocomplete="email" value="{{ form.email }}"></div>
+      <label for="password">Password (12+ characters)</label><div class="input-wrap"><i data-lucide="lock-keyhole"></i><input id="password" name="password" type="password" placeholder="Create a strong password" minlength="12" maxlength="128" required autocomplete="new-password"></div>
+      <label for="confirm_password">Confirm password</label><div class="input-wrap"><i data-lucide="lock-keyhole"></i><input id="confirm_password" name="confirm_password" type="password" placeholder="Re-enter your password" minlength="12" maxlength="128" required autocomplete="new-password"></div>
+      {% if invite_required %}<label for="invite_code">Invitation code</label><div class="input-wrap"><i data-lucide="ticket"></i><input id="invite_code" name="invite_code" type="password" placeholder="Provided by your project administrator" required autocomplete="off"></div>{% endif %}
+      <button type="submit" class="sign-in">Create private workspace <i data-lucide="arrow-right"></i></button>
+    </form>
+    <p class="login-alt-action">Already have an account? <a href="{{ url_for('site.login') }}">Sign in instead</a></p>
+    <div class="login-support"><i data-lucide="shield-check"></i><span>Only use synthetic or explicitly authorized test data. Email ownership is not verified in this academic demonstration.</span></div>
+  </div><footer class="login-footer"><span>© TalentIQ · Research prototype</span><span>Human decisions, explainable evidence</span></footer></main>
+</div></body></html>

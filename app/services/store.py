@@ -8,11 +8,11 @@ _lock = threading.RLock()
 _sessions = {}
 
 
-def put_session(job_id, job_title, candidates, demo=False, sources=None):
+def put_session(job_id, job_title, candidates, demo=False, sources=None, owner_id=None):
     token = secrets.token_urlsafe(24)
     with _lock:
         _cleanup()
-        _sessions[token] = {'job_id': job_id, 'job_title': job_title,
+        _sessions[token] = {'owner_id': owner_id, 'job_id': job_id, 'job_title': job_title,
                             'candidates': candidates, 'sources': list(sources or []),
                             'demo': demo, 'created': time.time()}
     return token
@@ -25,15 +25,20 @@ def _cleanup():
             del _sessions[token]
 
 
-def get_session(token):
+def get_session(token, owner_id=None):
     with _lock:
         _cleanup()
-        return _sessions.get(token)
+        record = _sessions.get(token)
+        if owner_id is not None and record and record.get('owner_id') != owner_id:
+            return None
+        return record
 
 
-def delete_session(token):
+def delete_session(token, owner_id=None):
     with _lock:
-        _sessions.pop(token, None)
+        record = _sessions.get(token)
+        if record and (owner_id is None or record.get('owner_id') == owner_id):
+            _sessions.pop(token, None)
 
 
 def session_ttl_minutes():

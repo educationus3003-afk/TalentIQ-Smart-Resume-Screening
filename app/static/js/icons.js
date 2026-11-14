@@ -1,6 +1,9 @@
 /* Small self-hosted line icon set. No account, build step, external CDN, or tracking. */
 (() => {
   const paths = {
+    'user-round':'<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+    'user-round-plus':'<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 13-3m2-1h6m-3-3v6"/>',
+    'ticket':'<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4V8Z"/><path d="M13 6v12"/>',
     'log-out':'<path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/>',
     'file-pen-line':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h7M14 2v6h6M14 2l6 6M9 13h3m-3 4h2"/><path d="m14 20 5.7-5.7a1.5 1.5 0 0 1 2.1 2.1L16.1 22H14z"/>',
     'file-search-2':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h7M14 2v6h6M14 2l6 6"/><circle cx="15" cy="16" r="4"/><path d="m18 19 4 4"/>',

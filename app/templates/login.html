@@ -39,18 +39,19 @@
       <div class="mobile-brand"><span class="brand-symbol"><i data-lucide="brain-circuit"></i></span><strong>talent<span>iQ</span></strong></div>
       <span class="secure-tag"><i data-lucide="lock-keyhole"></i> SECURE WORKSPACE ACCESS</span>
       <h2>Welcome back<span class="blue-dot">.</span></h2>
-      <p class="login-subtitle">Enter your private demo credentials to continue to the TalentIQ workspace.</p>
+      <p class="login-subtitle">Sign in with your recruiter email or your private administrator credentials.</p>
       {% if error %}<div class="login-error" role="alert"><i data-lucide="alert-circle"></i><span>{{ error }}</span></div>{% endif %}
       <form class="login-form" action="{{ url_for('site.login') }}" method="post" autocomplete="on">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="next" value="{{ next_url }}">
         <label for="username">Username</label>
-        <div class="input-wrap"><i data-lucide="users-round"></i><input id="username" name="username" type="text" placeholder="Enter your username" required autocomplete="username" maxlength="100" autofocus></div>
+        <div class="input-wrap"><i data-lucide="users-round"></i><input id="username" name="username" type="text" placeholder="Email or administrator username" required autocomplete="username" maxlength="100" autofocus></div>
         <label for="password">Password</label>
         <div class="input-wrap"><i data-lucide="lock-keyhole"></i><input id="password" name="password" type="password" placeholder="Enter your password" required autocomplete="current-password" minlength="1"><button type="button" id="revealPassword" class="reveal" aria-pressed="false" aria-label="Show password"><i data-lucide="eye"></i></button></div>
         <button type="submit" class="sign-in">Sign in to workspace <i data-lucide="arrow-right"></i></button>
       </form>
-      <div class="login-support"><i data-lucide="shield-check"></i><span>Authorized project reviewers only. Contact the project administrator if you need access.</span></div>
+      {% if signup_enabled %}<p class="login-alt-action">New to TalentIQ? <a href="{{ url_for('site.register') }}">Create your recruiter account</a></p>{% endif %}
+      <div class="login-support"><i data-lucide="shield-check"></i><span>Academic demonstration workspace. Please use synthetic resumes only; do not upload real applicant data.</span></div>
     </div>
     <footer class="login-footer"><span>© TalentIQ · Research prototype</span><span>Designed for thoughtful decisions</span></footer>
   </main>
