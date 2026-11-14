@@ -202,7 +202,8 @@ def cv_guidance(resume_text: str, required: list[str], optional: list[str]) -> d
     }
 
 
-def screen_resumes(job_description: str, resumes: Iterable[tuple[str, str]]) -> list[dict]:
+def screen_resumes(job_description: str, resumes: Iterable[tuple[str, str]],
+                   pre_anonymized_masks: list[dict] | None = None) -> list[dict]:
     """Compute retrieval relevance with TF-IDF cosine similarity and explicit skills.
 
     On the first pass, use a 70/30 text-similarity/skill-coverage index; it is
@@ -212,7 +213,12 @@ def screen_resumes(job_description: str, resumes: Iterable[tuple[str, str]]) -> 
     if not docs:
         return []
     job_skills, optional_skills = job_skill_groups(job_description)
-    anonymized = [anonymize(text) for _, text in docs]
+    if pre_anonymized_masks is None:
+        anonymized = [anonymize(text) for _, text in docs]
+    else:
+        if len(pre_anonymized_masks) != len(docs):
+            raise ValueError('Expected one masking report per pre-anonymized resume.')
+        anonymized = [(text, report) for (_, text), report in zip(docs, pre_anonymized_masks)]
     texts = [r[0] for r in anonymized]
     try:
         vect = TfidfVectorizer(stop_words='english', ngram_range=(1, 2), max_features=16000)

@@ -1,11 +1,13 @@
 """Server-rendered browser routes. This local prototype is not an exposed multi-user service."""
 import csv
 import io
+import hashlib
+import secrets
 from datetime import datetime
 from pathlib import Path
-from flask import Blueprint, Response, abort, flash, redirect, render_template, request, session, url_for, jsonify
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, session, url_for, jsonify, current_app
 from .models import Job, db
-from .services.screening import ResumeProcessingError, parse_resume, screen_resumes, job_skill_groups
+from .services.screening import ResumeProcessingError, parse_resume, screen_resumes, job_skill_groups, anonymize
 from .services.store import get_session, put_session, delete_session, session_ttl_minutes
 
 site = Blueprint('site', __name__)
@@ -19,13 +21,108 @@ def all_jobs():
     return Job.query.order_by(Job.created_at.desc()).all()
 
 
-def run_screen(job, entries, demo=False):
-    results = screen_resumes(job.description, entries)
+MAX_CANDIDATES_PER_SCREENING = 15
+
+
+def run_screen(job, entries, demo=False, start_new=False):
+    """Add to a current same-job session, or start a deliberately new screening.
+
+    All candidates are re-scored in one TF-IDF fit, keeping the index
+    comparable between batches. Only masked extracted text is retained in
+    process memory; it expires with the 2-hour session, never in MySQL.
+    """
     old_token = session.get('screen_id')
+    previous = active()
+    can_append = bool(
+        previous and not previous['demo'] and not demo and not start_new
+        and previous['job_id'] == job.id and 'sources' in previous
+    )
+    sources = list(previous['sources']) if can_append else []
+    existing_hashes = {hashlib.sha256(text.encode('utf-8')).digest() for _, text, _ in sources}
+    added = 0
+    duplicates = 0
+    for filename, text in entries:
+        redacted, mask_counts = anonymize(text)
+        fingerprint = hashlib.sha256(redacted.encode('utf-8')).digest()
+        if fingerprint in existing_hashes:
+            duplicates += 1
+            continue
+        if len(sources) >= MAX_CANDIDATES_PER_SCREENING:
+            raise ResumeProcessingError('A screening can contain up to 15 resumes. Start a fresh screening to continue.')
+        existing_hashes.add(fingerprint)
+        suffix = filename.rsplit('.', 1)[-1].lower()
+        sources.append((f'Upload {len(sources) + 1:03d}.{suffix}', redacted, mask_counts))
+        added += 1
+
+    if added == 0 and can_append:
+        return previous['candidates'], 0, duplicates, True
+    if not sources:
+        raise ResumeProcessingError('No new resumes available to analyze.')
+
+    results = screen_resumes(job.description,
+                             [(name, text) for name, text, _ in sources],
+                             pre_anonymized_masks=[counts for _, _, counts in sources])
+    # Display the job context while retaining stable, anonymized internal labels.
+    # A rank is not an applicant's name and must not be treated as a hiring verdict.
+    for candidate in results:
+        candidate['display_label'] = f"{candidate['label']} for {job.title}"
+    if can_append:
+        existing_ids = {c['label']: c['id'] for c in previous['candidates']}
+        for candidate in results:
+            if candidate['label'] in existing_ids:
+                candidate['id'] = existing_ids[candidate['label']]
+    new_token = put_session(job.id, job.title, results, demo=demo, sources=sources)
+    session['screen_id'] = new_token
     if old_token:
         delete_session(old_token)
-    session['screen_id'] = put_session(job.id, job.title, results, demo=demo)
-    return results
+    return results, added, duplicates, can_append
+
+
+def safe_next_path(target):
+    """Redirect only to a path within this application."""
+    if (not target or not target.startswith('/') or target.startswith('//')
+            or '\\' in target or any(ord(c) < 32 for c in target)):
+        return url_for('site.dashboard')
+    return target
+
+
+@site.route('/login', methods=['GET', 'POST'])
+def login():
+    """Branded sign-in for a single-credential, synthetic-data demonstration."""
+    access = current_app.extensions['talentiq_login']
+    if not access['enabled']:
+        return redirect(url_for('site.dashboard'))
+    if secrets.compare_digest(session.get('demo_auth_tag', ''), access['auth_tag']):
+        return redirect(url_for('site.dashboard'))
+    next_url = safe_next_path(request.values.get('next', ''))
+    error = None
+    status = 200
+    if request.method == 'POST':
+        ip = request.remote_addr or 'unknown'
+        if access['blocked'](ip):
+            error, status = 'Too many attempts. Try again in a few minutes.', 429
+        else:
+            valid_user = secrets.compare_digest(request.form.get('username', ''), access['username'])
+            valid_pass = secrets.compare_digest(request.form.get('password', ''), access['password'])
+            if valid_user and valid_pass:
+                access['clear_failed'](ip)
+                session.clear()  # rotate the session state when the user authenticates
+                session.permanent = True
+                session['demo_auth_tag'] = access['auth_tag']
+                session['csrf'] = secrets.token_urlsafe(32)
+                return redirect(next_url, code=303)
+            access['record_failed'](ip)
+            error, status = 'Username or password is incorrect. Please try again.', 401
+    return render_template('login.html', title='Secure Sign In', error=error,
+                           next_url=next_url), status
+
+
+@site.post('/logout')
+def logout():
+    session.clear()
+    if current_app.extensions['talentiq_login']['enabled']:
+        return redirect(url_for('site.login'), code=303)
+    return redirect(url_for('site.dashboard'), code=303)
 
 
 @site.get('/')
@@ -83,12 +180,26 @@ def upload():
         if not entries:
             flash('No resumes could be processed. ' + ' '.join(failures[:2]), 'error')
             return redirect(url_for('site.upload', job_id=job.id))
-        run_screen(job, entries)
-        flash(f'Analyzed {len(entries)} resume(s) for {job.title}. Preliminary relevance scores are not hiring decisions.', 'success')
+        try:
+            results, added, duplicates, appended = run_screen(
+                job, entries, start_new=request.form.get('start_new') == '1')
+        except ResumeProcessingError as error:
+            flash(str(error), 'error')
+            return redirect(url_for('site.upload', job_id=job.id))
+        if added:
+            action = 'Added' if appended else 'Analyzed'
+            flash(f'{action} {added} resume(s) for {job.title}. {len(results)} candidate(s) now in this screening. This index is not a hiring decision.', 'success')
+        else:
+            flash('The selected resumes were already included in this screening; no duplicates were added.', 'warning')
+        if duplicates and added:
+            flash(f'Skipped {duplicates} duplicate resume(s).', 'warning')
         if failures:
             flash(f'{len(failures)} file(s) could not be processed: ' + ' '.join(failures[:2]), 'warning')
         return redirect(url_for('site.candidates'))
-    return render_template('upload.html', page='upload', title='Resume Upload', jobs=jobs, selected=selected)
+    if not selected and active():
+        selected = active()['job_id']
+    return render_template('upload.html', page='upload', title='Resume Upload', jobs=jobs, selected=selected,
+                           active_screen=active(), max_candidates=MAX_CANDIDATES_PER_SCREENING)
 
 
 @site.route('/cv-studio', methods=['GET', 'POST'])
@@ -190,7 +301,7 @@ def export_csv():
             return "'" + value
         return value
     for c in s['candidates']:
-        w.writerow([safe_cell(v) for v in [c['label'], c['filename'], s['job_title'], c['score'], c['similarity'],
+        w.writerow([safe_cell(v) for v in [c.get('display_label', c['label']), c['filename'], s['job_title'], c['score'], c['similarity'],
                     c['coverage'] if c['coverage'] is not None else 'N/A', ', '.join(c['matched']),
                     ', '.join(c['missing']), ' | '.join(t['title'] for t in c.get('coach',{}).get('tips', [])[:4]), 'TF-IDF cosine 70% + stated skill coverage 30% (when skills found)',
                     'YES' if s['demo'] else 'NO']])
@@ -233,7 +344,7 @@ def demo():
                   employment_type='Full time', description=DEMO_DESCRIPTION)
         db.session.add(job)
         db.session.commit()
-    run_screen(job, DEMO_RESUMES, demo=True)
+    run_screen(job, DEMO_RESUMES, demo=True, start_new=True)
     flash('Demo workspace loaded with five synthetic candidates. All values are computed from sample text.', 'success')
     return redirect(url_for('site.dashboard'))
 

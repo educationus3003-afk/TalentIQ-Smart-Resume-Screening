@@ -13,7 +13,7 @@ State project objective, user (HR/recruitment officer), scope, design rationale,
 - Data: SQLAlchemy `jobs` table in SQLite locally / MySQL deployment; *temporary in-process* screening state (do NOT claim it is a SQL table).
 - The offline category classifier and candidate/job relevance engine are **separate** and the classifier is **not yet wired into individual candidate relevance scores**.
 
-**Figure 4.2 - Use-case diagram:** Actor Recruiter; create job, upload resumes, view ranking, inspect evidence, compare candidates, export CSV, review research metrics, clear session. Optional second actor CV Owner for request-only CV improvement. No signup/login use case: full role-based user accounts are not implemented.
+**Figure 4.2 - Use-case diagram:** Actor Recruiter; create job, upload resumes, view ranking, inspect evidence, compare candidates, export CSV, review research metrics, clear session. Optional second actor CV Owner for request-only CV improvement. A shared-credential demonstration login is implemented; full role-based accounts and public signup are not.
 
 **Figure 4.3 - Activity diagram:** Create job -> validate -> upload documents -> parse -> mask limited identifiers -> tokenize/TF-IDF & skill match -> display rankings -> human review -> export -> delete session. Include error branches for unsupported/scanned/corrupt files.
 

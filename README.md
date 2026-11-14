@@ -9,11 +9,12 @@ A polished local research application designed around the Middle East College pr
 - Premium navy/black/blue interface with a white/blue toggle, readable responsive layouts, and self-hosted icons (no React/Node build step).
 - Dashboard, Job Studio, Resume Upload, Candidates, Candidate Detail, Compare, **CV Improvement Studio**, ML Laboratory, Fairness & Privacy, Reports, and Settings.
 - Working job creation and storage using SQLAlchemy. Local default: SQLite for easiest setup; MySQL available with a connection URL.
-- Multi-file PDF/DOCX upload (1–15 documents; 4 MB per file; 12 MB combined request).
+- Multi-file PDF/DOCX upload (1–15 resumes total per screening; 4 MB per file; 12 MB combined request).
+- **Add more resumes:** later uploads for the same job are appended to the current 2-hour session. Existing candidates remain visible, duplicate resume texts are skipped, and all candidates are re-scored together for consistent TF-IDF comparisons. Use the optional *Start a fresh screening* checkbox to replace them. Selecting another job starts a new screening.
 - In-memory document parsing, email/phone/labeled-field redaction and limited candidate name header masking.
 - Real TF-IDF cosine similarity, recognized-skill coverage, preliminary relevance index, matched/missing skills, optional-skills grouping, candidate comparison, CSV export and rule-based CV improvement guidance.
 - Five synthetic examples for an interactive demo. **Demo scores are calculated**, not hardcoded.
-- In-process screening state with a maximum 2-hour TTL. Server restart and "Clear session" remove in-memory results.
+- In-process screening state with a maximum 2-hour TTL. Masked extracted text is held only in memory to support additional batches; no uploaded file bytes or candidate results are stored in MySQL. Server restart, new-job screening and "Clear session" remove the current result. This prototype does not preserve history across browser sessions or deployments.
 - Four trained/evaluated supervised classifiers (NB, LR, RF, SVM); saved best classifier, cross-validation metrics, holdout reports and confusion matrix.
 - Unit/API tests and implementation documentation.
 
@@ -86,7 +87,7 @@ Run unit and API tests:
 
 ## Safety and limitations
 
-- **No production authentication yet**; run on `127.0.0.1` and do not deploy publicly or use for live hiring decisions.
+- **No individual production-grade authentication**; use the hosted service only as a password-protected academic demonstration with synthetic candidates. Do not use it for actual hiring decisions.
 - **No guarantee of full anonymization.** Names and other identifiers may remain in free text. Only a constrained masking prototype is implemented, so inspect the results manually.
 - Resumes are not written to disk by the app. The service retains only partially masked excerpts and screening results in **server process memory** for up to 2 hours, then expires them on later requests. Job profiles are saved; exports persist once downloaded by the user. Filenames shown in candidate output are anonymous aliases.
 - If several Python processes are running, memory sessions are not shared. Use single-process dev mode only. In production, redesign state handling with privacy controls and proper authentication.
@@ -128,3 +129,14 @@ See `docs/CHAPTER_4_SCREENSHOT_PLAN.md`, `docs/DEPLOYMENT_RAILWAY.md`, and `docs
 - Highest CV weighted F1: Random Forest (71.01%); held-out test accuracy 76.66%, weighted F1 75.22%, macro F1 71.20%.
 - The 85% accuracy target is **not achieved**. Do not claim this model is a validated job suitability or hiring predictor.
 - See `ml/EVALUATION_RESULTS.md` and `docs/RESEARCH_VALIDATION.md`.
+
+## Final handover update (2026-11-14)
+
+- Candidate labels include the job context (for example, `Candidate 001 for Junior Data Analyst`) without disclosing applicant names.
+- The same job can accept additional CV batches without discarding earlier temporary results; duplicates are skipped.
+- Use a private Railway demo with sample resumes, not real applicant records.
+- Details of GitHub update, new deployment checks, final acceptance and client handover are in `docs/CLIENT_HANDOVER.md`.
+
+## Professional login update (November 2026)
+
+The protected Railway demo now has a branded `/login` screen and Sign out action. Unlike the browser's former HTTP Basic Auth popup, the first-party page can be styled to match TalentIQ. It uses existing `SECURE_DEMO`, `SECRET_KEY`, `DEMO_USERNAME`, `DEMO_PASSWORD` variables. See `docs/PROFESSIONAL_LOGIN_DEPLOYMENT.md`. Authentication is still one shared credential for a synthetic-data demonstration, not multi-user production hiring.

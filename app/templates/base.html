@@ -20,7 +20,7 @@
         <span class="brandmark"><i data-lucide="brain-circuit"></i></span>
         <span class="brandwords"><strong>talent<span>iQ</span></strong><small>INTELLIGENT RECRUITMENT</small></span>
       </a>
-      <div class="workspace-block"><span class="tiny-label">WORKSPACE</span><div class="workspace-box"><span class="workspace-avatar">T</span><span><strong>Talent workspace</strong><small>Local prototype</small></span><i data-lucide="chevrons-up-down"></i></div></div>
+      <div class="workspace-block"><span class="tiny-label">WORKSPACE</span><div class="workspace-box"><span class="workspace-avatar">T</span><span><strong>Talent workspace</strong><small>Protected demo prototype</small></span><i data-lucide="chevrons-up-down"></i></div></div>
       <nav class="nav" aria-label="Main navigation">
         <span class="tiny-label nav-section">WORKSPACE</span>
         <a class="nav-link {{ 'active' if page=='dashboard' }}" href="{{ url_for('site.dashboard') }}"><i data-lucide="layout-dashboard"></i><span>Overview</span></a>
@@ -35,7 +35,7 @@
         <a class="nav-link {{ 'active' if page=='reports' }}" href="{{ url_for('site.reports') }}"><i data-lucide="file-chart-column"></i><span>Reports</span></a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="local-status"><span class="status-dot"></span><div><strong>Prototype environment</strong><small>Temporary screening · Private prototype</small></div></div>
+        <div class="local-status"><span class="status-dot"></span><div><strong>Prototype environment</strong><small>Temporary screening · Protected research demo</small></div></div>
         <a class="nav-link settings-link {{ 'active' if page=='settings' }}" href="{{ url_for('site.settings') }}"><i data-lucide="settings-2"></i><span>Settings</span></a>
       </div>
     </aside>
@@ -46,7 +46,7 @@
           <button type="button" class="icon-button mobile-menu" id="menuToggle" aria-label="Toggle navigation"><i data-lucide="menu"></i></button>
           <span class="breadcrumb-label">Workspace</span><i class="crumb-chevron" data-lucide="chevron-right"></i><span class="breadcrumb-active">{{ title }}</span>
         </div>
-        <div class="topbar-end"><button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to light theme" title="Switch black/blue and white/blue themes"><i data-lucide="sun-moon"></i><span>Appearance</span></button><span class="top-tag"><span class="status-dot"></span> APP ONLINE</span><span class="top-divider"></span><a class="top-avatar" title="Workspace settings" href="{{ url_for('site.settings') }}">TI</a></div>
+        <div class="topbar-end"><button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to light theme" title="Switch black/blue and white/blue themes"><i data-lucide="sun-moon"></i><span>Appearance</span></button><span class="top-tag"><span class="status-dot"></span> APP ONLINE</span><span class="top-divider"></span><a class="top-avatar" title="Workspace settings" href="{{ url_for('site.settings') }}">TI</a>{% if secure_demo_enabled %}<form class="logout-form" method="post" action="{{ url_for('site.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="logout-button" title="Sign out of TalentIQ"><i data-lucide="log-out"></i><span>Sign out</span></button></form>{% endif %}</div>
       </header>
       <main class="page-wrap">
         {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}

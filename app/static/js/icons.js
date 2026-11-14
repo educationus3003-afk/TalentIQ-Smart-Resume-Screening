@@ -1,6 +1,7 @@
 /* Small self-hosted line icon set. No account, build step, external CDN, or tracking. */
 (() => {
   const paths = {
+    'log-out':'<path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/>',
     'file-pen-line':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h7M14 2v6h6M14 2l6 6M9 13h3m-3 4h2"/><path d="m14 20 5.7-5.7a1.5 1.5 0 0 1 2.1 2.1L16.1 22H14z"/>',
     'file-search-2':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h7M14 2v6h6M14 2l6 6"/><circle cx="15" cy="16" r="4"/><path d="m18 19 4 4"/>',
     'search-x':'<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5M9 9l4 4m0-4-4 4"/>',

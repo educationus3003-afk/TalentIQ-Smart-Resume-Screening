@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#091321">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Sign in · TalentIQ</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brandmark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+  <script src="{{ url_for('static', filename='js/icons.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/login.js') }}" defer></script>
+</head>
+<body>
+<div class="login-shell">
+  <section class="login-intro" aria-labelledby="intro-title">
+    <div class="intro-layer">
+      <a class="login-brand" href="{{ url_for('site.login') }}" aria-label="TalentIQ sign in">
+        <span class="brand-symbol"><i data-lucide="brain-circuit"></i></span>
+        <span class="brand-copy"><strong>talent<span>iQ</span></strong><small>INTELLIGENT RECRUITMENT</small></span>
+      </a>
+      <div class="intro-copy">
+        <span class="eyebrow"><span class="live-indicator"></span> PRIVATE RECRUITMENT WORKSPACE</span>
+        <h1>Better hiring starts with <em>clearer insight.</em></h1>
+        <p>An organized way to review resumes, understand relevant experience, and keep the final decision with people.</p>
+        <div class="flow-preview" aria-label="TalentIQ workflow">
+          <div><i data-lucide="file-text"></i><span>Review resumes</span></div>
+          <span class="flow-arrow"><i data-lucide="arrow-right"></i></span>
+          <div><i data-lucide="scan-search"></i><span>Explore evidence</span></div>
+          <span class="flow-arrow"><i data-lucide="arrow-right"></i></span>
+          <div><i data-lucide="shield-check"></i><span>Human review</span></div>
+        </div>
+      </div>
+      <div class="intro-foot"><span class="status-dot"></span> TalentIQ Academic Demonstration <span class="foot-divider">/</span> Synthetic data only</div>
+    </div>
+  </section>
+  <main class="login-panel">
+    <div class="panel-inner">
+      <div class="mobile-brand"><span class="brand-symbol"><i data-lucide="brain-circuit"></i></span><strong>talent<span>iQ</span></strong></div>
+      <span class="secure-tag"><i data-lucide="lock-keyhole"></i> SECURE WORKSPACE ACCESS</span>
+      <h2>Welcome back<span class="blue-dot">.</span></h2>
+      <p class="login-subtitle">Enter your private demo credentials to continue to the TalentIQ workspace.</p>
+      {% if error %}<div class="login-error" role="alert"><i data-lucide="alert-circle"></i><span>{{ error }}</span></div>{% endif %}
+      <form class="login-form" action="{{ url_for('site.login') }}" method="post" autocomplete="on">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <label for="username">Username</label>
+        <div class="input-wrap"><i data-lucide="users-round"></i><input id="username" name="username" type="text" placeholder="Enter your username" required autocomplete="username" maxlength="100" autofocus></div>
+        <label for="password">Password</label>
+        <div class="input-wrap"><i data-lucide="lock-keyhole"></i><input id="password" name="password" type="password" placeholder="Enter your password" required autocomplete="current-password" minlength="1"><button type="button" id="revealPassword" class="reveal" aria-pressed="false" aria-label="Show password"><i data-lucide="eye"></i></button></div>
+        <button type="submit" class="sign-in">Sign in to workspace <i data-lucide="arrow-right"></i></button>
+      </form>
+      <div class="login-support"><i data-lucide="shield-check"></i><span>Authorized project reviewers only. Contact the project administrator if you need access.</span></div>
+    </div>
+    <footer class="login-footer"><span>© TalentIQ · Research prototype</span><span>Designed for thoughtful decisions</span></footer>
+  </main>
+</div>
+</body>
+</html>

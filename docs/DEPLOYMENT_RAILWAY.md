@@ -29,7 +29,7 @@ If Git asks for credentials, sign in with GitHub. Do **not** run `git add` on th
 3. In TalentIQ web service -> Variables set `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` using **references to the MySQL service** (not manually typed passwords). The Flask code reads these values if `DATABASE_URL` is absent.
 4. Set `SECURE_DEMO=1`, and configure a random `SECRET_KEY` (64+ hex chars), `DEMO_USERNAME` (random username), `DEMO_PASSWORD` (strong random password, 16+ chars). Use the Railway dashboard's private variables, never GitHub source code.
 5. Start command is specified in Procfile: `gunicorn run:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120`. If auto-detection does not pick it up, add this as the Railway Start Command.
-6. Deploy changes. Open Settings -> Networking -> Generate Domain, then test the secure URL. Expect a Basic Authentication login prompt, not a public page.
+6. Deploy changes. Open Settings -> Networking -> Generate Domain, then test the secure URL. Expect the branded TalentIQ /login form, not a browser Basic Auth popup or a public dashboard.
 7. Test `/health` (it is intentionally reachable unauthenticated and reports only service status), then log in to the password-gated demo.
 
 ## 3. Test after deployment

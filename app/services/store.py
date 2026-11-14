@@ -8,12 +8,13 @@ _lock = threading.RLock()
 _sessions = {}
 
 
-def put_session(job_id, job_title, candidates, demo=False):
+def put_session(job_id, job_title, candidates, demo=False, sources=None):
     token = secrets.token_urlsafe(24)
     with _lock:
         _cleanup()
         _sessions[token] = {'job_id': job_id, 'job_title': job_title,
-                            'candidates': candidates, 'demo': demo, 'created': time.time()}
+                            'candidates': candidates, 'sources': list(sources or []),
+                            'demo': demo, 'created': time.time()}
     return token
 
 
